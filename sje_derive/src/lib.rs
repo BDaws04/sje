@@ -180,6 +180,7 @@ fn handle_sje_object(name: &syn::Ident, data_struct: DataStruct, _sje_attr: SjeA
         let mut key_len = field_name.to_string().len();
         let mut val_len = None;
         let mut ty_override = None;
+        let skip_const = format_ident!("SKIP_{}", field_name.to_string().to_uppercase());
         if let Some(sje_attr) = field.attrs.iter().find(|attr| attr.path().is_ident("sje")) {
             let sje_field = sje_attr.parse_args::<SjeFieldAttribute>().expect("unable to parse");
             if let Some(name) = sje_field.name {
@@ -202,8 +203,9 @@ fn handle_sje_object(name: &syn::Ident, data_struct: DataStruct, _sje_attr: SjeA
                         let next = Ident::new(&format!("next_{}_with_known_len", type_str), field_name.span());
                         let field_name_string = field_name.to_string();
                         quote! {
-                            scanner.skip(#key_len);
-                            let (offset, len) = scanner.#next(#known_len).ok_or_else(|| sje::error::Error::MissingField(#field_name_string))?;
+                            const #skip_const: usize = #key_len;
+                            scanner.skip(#skip_const);
+                            let (offset, len) = scanner.#next(#known_len).ok_or(sje::error::Error::MissingField(#field_name_string))?;
                             let #field_name = sje::LazyField::from_bytes(unsafe { bytes.get_unchecked(offset..offset + len) });
                         }
                     }
@@ -212,14 +214,16 @@ fn handle_sje_object(name: &syn::Ident, data_struct: DataStruct, _sje_attr: SjeA
                         let field_name_string = field_name.to_string();
                         if type_str == "array" {
                             quote! {
-                                scanner.skip(#key_len);
-                                let (offset, len, count) = scanner.#next().ok_or_else(|| sje::error::Error::MissingField(#field_name_string))?;
+                                const #skip_const: usize = #key_len;
+                                scanner.skip(#skip_const);
+                                let (offset, len, count) = scanner.#next().ok_or(sje::error::Error::MissingField(#field_name_string))?;
                                 let #field_name = (unsafe { bytes.get_unchecked(offset..offset + len) }, count);
                             }
                         } else {
                             quote! {
-                                scanner.skip(#key_len);
-                                let (offset, len) = scanner.#next().ok_or_else(|| sje::error::Error::MissingField(#field_name_string))?;
+                                const #skip_const: usize = #key_len;
+                                scanner.skip(#skip_const);
+                                let (offset, len) = scanner.#next().ok_or(sje::error::Error::MissingField(#field_name_string))?;
                                 let #field_name = sje::LazyField::from_bytes(unsafe { bytes.get_unchecked(offset..offset + len) });
                             }
                         }
@@ -279,15 +283,15 @@ fn handle_sje_object(name: &syn::Ident, data_struct: DataStruct, _sje_attr: SjeA
             if path.path.segments.last().map(|seg| seg.ident == "Vec").unwrap_or(false) {
                 let array_count = Ident::new(&format!("{}_count", field_name.as_ref().unwrap()), field_name.span());
                 generated.extend(quote! {
-                    #[inline]
+                    #[inline(always)]
                     pub const fn #as_slice(&self) -> &[u8] {
                         self.#field_name.0
                     }
-                    #[inline]
+                    #[inline(always)]
                     pub const fn #as_str(&self) -> &str {
                         unsafe { std::str::from_utf8_unchecked(self.#as_slice()) }
                     }
-                    #[inline]
+                    #[inline(always)]
                     pub const fn #array_count(&self) -> usize {
                         self.#field_name.1
                     }
@@ -296,15 +300,15 @@ fn handle_sje_object(name: &syn::Ident, data_struct: DataStruct, _sje_attr: SjeA
                 let as_lazy_field =
                     Ident::new(&format!("{}_as_lazy_field", field_name.as_ref().unwrap()), field_name.span());
                 generated.extend(quote! {
-                    #[inline]
+                    #[inline(always)]
                     pub const fn #as_slice(&self) -> &[u8] {
                         self.#field_name.as_slice()
                     }
-                    #[inline]
+                    #[inline(always)]
                     pub const fn #as_str(&self) -> &str {
                         self.#field_name.as_str()
                     }
-                    #[inline]
+                    #[inline(always)]
                     pub const fn #as_lazy_field(&self) -> &sje::LazyField<'a, #field_type> {
                         &self.#field_name
                     }
@@ -393,7 +397,7 @@ fn handle_sje_object(name: &syn::Ident, data_struct: DataStruct, _sje_attr: SjeA
                                 }
                                 impl ExactSizeIterator for #iterator_name<'_> {
 
-                                    #[inline]
+                                    #[inline(always)]
                                     fn len(&self) -> usize {
                                         self.remaining
                                     }
