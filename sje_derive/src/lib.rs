@@ -200,7 +200,7 @@ fn handle_sje_object(name: &syn::Ident, data_struct: DataStruct, _sje_attr: SjeA
                 key_len += 4;
                 match val_len {
                     Some(known_len) => {
-                        let next = Ident::new(&format!("next_{}_with_known_len", type_str), field_name.span());
+                        let next = Ident::new(&format!("next_{}_with_known_len", type_str.as_str()), field_name.span());
                         let field_name_string = field_name.to_string();
                         quote! {
                             const #skip_const: usize = #key_len;
@@ -210,9 +210,9 @@ fn handle_sje_object(name: &syn::Ident, data_struct: DataStruct, _sje_attr: SjeA
                         }
                     }
                     None => {
-                        let next = Ident::new(&format!("next_{}", type_str), field_name.span());
+                        let next = Ident::new(&format!("next_{}", type_str.as_str()), field_name.span());
                         let field_name_string = field_name.to_string();
-                        if type_str == "array" {
+                        if type_str == JsonKind::Array {
                             quote! {
                                 const #skip_const: usize = #key_len;
                                 scanner.skip(#skip_const);
@@ -512,9 +512,34 @@ fn handle_sje_object(name: &syn::Ident, data_struct: DataStruct, _sje_attr: SjeA
     generated.into()
 }
 
-fn resolve_type(ty: &Type, ty_override: Option<String>) -> syn::Result<&'static str> {
+#[derive(PartialEq, Eq, Clone, Debug)]
+enum JsonKind {
+    Number,
+    String,
+    Boolean,
+    Array,
+}
+impl JsonKind {
+    #[inline(always)]
+    const fn as_str(&self) -> &'static str {
+        match self {
+            JsonKind::Number => "number",
+            JsonKind::String => "string",
+            JsonKind::Boolean => "boolean",
+            JsonKind::Array => "array",
+        }
+    }
+}
+
+fn resolve_type(ty: &Type, ty_override: Option<String>) -> syn::Result<JsonKind> {
     if let Some(ty_override) = ty_override {
-        return Ok(ty_override.leak());
+        return match ty_override.as_str() {
+            "number" => Ok(JsonKind::Number),
+            "string" => Ok(JsonKind::String),
+            "boolean" => Ok(JsonKind::Boolean),
+            "array" => Ok(JsonKind::Array),
+            _ => Err(Error::new(Span::call_site(), format!("unknown ty override `{}`", ty_override))),
+        };
     }
 
     match ty {
@@ -524,11 +549,11 @@ fn resolve_type(ty: &Type, ty_override: Option<String>) -> syn::Result<&'static 
             match ident.as_str() {
                 // Primitive number types
                 "u8" | "u16" | "u32" | "u64" | "u128" | "i8" | "i16" | "i32" | "i64" | "i128" | "f32" | "f64" => {
-                    Ok("number")
+                    Ok(JsonKind::Number)
                 }
-                "String" => Ok("string"),
-                "bool" => Ok("boolean"),
-                "Vec" => Ok("array"),
+                "String" => Ok(JsonKind::String),
+                "bool" => Ok(JsonKind::Boolean),
+                "Vec" => Ok(JsonKind::Array),
                 _ => Err(Error::new(Span::call_site(), "Only primitives, String, and Vec are allowed")),
             }
         }
@@ -668,7 +693,7 @@ mod tests {
         let result = resolve_type(&parsed_ty, ty_override.map(String::from));
 
         match (result.clone(), expected) {
-            (Ok(actual), Ok(expected_str)) => assert_eq!(actual, expected_str),
+            (Ok(actual), Ok(expected_str)) => assert_eq!(actual.as_str(), expected_str),
             (Err(err), Err(expected_err)) => assert!(err.to_string().contains(expected_err)),
             _ => panic!("Unexpected result: {:?}", result),
         }
