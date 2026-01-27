@@ -2,13 +2,9 @@ use heck::{ToSnakeCase, ToUpperCamelCase};
 use proc_macro::TokenStream;
 use quote::{format_ident, quote};
 use syn::spanned::Spanned;
-use syn::{
-    DataStruct,Fields, Ident, PathArguments, Type,
-};
+use syn::{DataStruct, Fields, Ident, PathArguments, Type};
 
-use crate::{
-    SjeType, SjeAttribute, SjeFieldAttribute, resolve_type, JsonKind, type_to_ident
-};
+use crate::{JsonKind, SjeAttribute, SjeFieldAttribute, SjeType, resolve_type, type_to_ident};
 
 /// Entry point for handling structs based on SJE type
 pub fn handle_struct(name: &syn::Ident, data_struct: DataStruct, sje_attr: SjeAttribute) -> TokenStream {

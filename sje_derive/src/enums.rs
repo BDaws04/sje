@@ -1,6 +1,6 @@
 use proc_macro2::TokenStream;
-use syn::DataEnum;
 use quote::quote;
+use syn::DataEnum;
 
 pub fn handle_enum(name: &syn::Ident, data_enum: DataEnum) -> TokenStream {
     let variants = data_enum.variants.iter().map(|v| &v.ident);
@@ -14,5 +14,5 @@ pub fn handle_enum(name: &syn::Ident, data_enum: DataEnum) -> TokenStream {
             }
         }
     };
-    generated.into()
+    generated
 }

@@ -1,6 +1,9 @@
-use syn::{parse::{Parse, ParseStream}, Ident, LitInt, LitStr, LitBool, Token};
-use std::str::FromStr;
 use proc_macro2::Span;
+use std::str::FromStr;
+use syn::{
+    Ident, LitBool, LitInt, LitStr, Token,
+    parse::{Parse, ParseStream},
+};
 
 #[derive(Debug, Copy, Clone)]
 #[allow(dead_code)]

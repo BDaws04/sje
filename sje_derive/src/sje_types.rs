@@ -1,6 +1,6 @@
-use proc_macro2::Span;
-use syn::{Type, Ident, TypePath, PathSegment};
 use crate::Error;
+use proc_macro2::Span;
+use syn::{Ident, PathSegment, Type, TypePath};
 
 // Json type mapping + Type resolution
 
@@ -10,6 +10,7 @@ pub enum JsonKind {
     String,
     Boolean,
     Array,
+    Object,
 }
 impl JsonKind {
     #[inline(always)]
@@ -19,6 +20,7 @@ impl JsonKind {
             JsonKind::String => "string",
             JsonKind::Boolean => "boolean",
             JsonKind::Array => "array",
+            JsonKind::Object => "object",
         }
     }
 }
@@ -30,6 +32,7 @@ pub fn resolve_type(ty: &Type, ty_override: Option<String>) -> syn::Result<JsonK
             "string" => Ok(JsonKind::String),
             "boolean" => Ok(JsonKind::Boolean),
             "array" => Ok(JsonKind::Array),
+            "object" => Ok(JsonKind::Object),
             _ => Err(Error::new(Span::call_site(), format!("unknown ty override `{}`", ty_override))),
         };
     }

@@ -1,18 +1,15 @@
 use proc_macro::TokenStream;
-use syn::{
-    Data,DeriveInput, Error,parse_macro_input
-};
+use syn::{Data, DeriveInput, Error, parse_macro_input};
 
 mod attribute;
+mod enums;
 mod sje_types;
 mod structs;
-mod enums;
 
 use crate::attribute::*;
+use crate::enums::*;
 use crate::sje_types::*;
 use crate::structs::*;
-use crate::enums::*;
-
 
 #[proc_macro_derive(Decoder, attributes(sje))]
 pub fn decoder_derive(input: TokenStream) -> TokenStream {
@@ -37,8 +34,7 @@ pub fn decoder_derive(input: TokenStream) -> TokenStream {
 
 #[cfg(test)]
 mod tests {
-    use syn::{Attribute, parse_quote, parse_str, Type};
-    struct Price;
+    use syn::{Attribute, Type, parse_quote, parse_str};
 
     use super::*;
     #[test]
@@ -79,5 +75,35 @@ mod tests {
         check_type("MyStruct", None, Err("Only primitives, String, and Vec are allowed"));
         check_type("Option<u64>", None, Err("Only primitives, String, and Vec are allowed"));
         check_type("Result<String, u8>", None, Err("Only primitives, String, and Vec are allowed"));
+    }
+
+    #[test]
+    fn should_parse_sje_field_attribute_with_ty_and_offset() {
+        let attr: Attribute = parse_quote! {
+            #[sje(rename = "bar", len = 8, ty = "u64", offset = 3)]
+        };
+        let field: SjeFieldAttribute = attr.parse_args().unwrap();
+        assert_eq!(Some("bar".to_string()), field.name);
+        assert_eq!(Some(8), field.len);
+        assert_eq!(Some("u64".to_string()), field.ty);
+        assert_eq!(3, field.offset);
+    }
+
+    #[test]
+    fn should_handle_nested_vec_types() {
+        check_type("Vec<Vec<u8>>", None, Ok("array"));
+        check_type("Vec<Vec<Price>>", None, Ok("array"));
+    }
+
+    #[test]
+    fn should_handle_tuple_inside_vec() {
+        check_type("Vec<(u64, String)>", None, Ok("array"));
+        check_type("Vec<(Price, Quantity)>", None, Ok("array"));
+    }
+
+    #[test]
+    fn should_fail_for_non_vec_complex_types() {
+        check_type("HashMap<String, u64>", None, Err("Only primitives, String, and Vec are allowed"));
+        check_type("BTreeSet<u64>", None, Err("Only primitives, String, and Vec are allowed"));
     }
 }
