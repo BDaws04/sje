@@ -67,9 +67,8 @@ struct ListenKeyExpired {
 #[cfg(test)]
 mod tests {
     use crate::{AggTradeDecoder, ListenKeyExpiredDecoder, Trade, TradeDecoder};
-    use std::str::from_utf8_unchecked;
     use sje_derive::Decoder;
-    
+    use std::str::from_utf8_unchecked;
 
     #[test]
     fn should_decode_trade() {
@@ -113,13 +112,18 @@ mod tests {
         #[sje(object)]
         #[allow(dead_code)]
         struct Kline {
-            #[sje(rename = "e")] event_type: String,
-            #[sje(rename = "E")] event_time: u64,
-            #[sje(rename = "s")] symbol: String,
-            #[sje(rename = "k")] kline: String, 
+            #[sje(rename = "e")]
+            event_type: String,
+            #[sje(rename = "E")]
+            event_time: u64,
+            #[sje(rename = "s")]
+            symbol: String,
+            #[sje(rename = "k")]
+            kline: String,
         }
 
-        let kline_msg = KlineDecoder::decode(br#"{"e":"kline","E":1705085313000,"s":"BNBUSDT","k":"simplified"}"#).unwrap();
+        let kline_msg =
+            KlineDecoder::decode(br#"{"e":"kline","E":1705085313000,"s":"BNBUSDT","k":"simplified"}"#).unwrap();
         assert_eq!("kline", kline_msg.event_type());
         assert_eq!("BNBUSDT", kline_msg.symbol());
         assert_eq!("simplified", kline_msg.kline());
@@ -131,15 +135,24 @@ mod tests {
         #[sje(object)]
         #[allow(dead_code)]
         struct Ticker24hr {
-            #[sje(rename = "e")] event_type: String,
-            #[sje(rename = "E")] event_time: u64,
-            #[sje(rename = "s")] symbol: String,
-            #[sje(rename = "c")] close_price: String,
-            #[sje(rename = "h")] high_price: String,
-            #[sje(rename = "l")] low_price: String,
+            #[sje(rename = "e")]
+            event_type: String,
+            #[sje(rename = "E")]
+            event_time: u64,
+            #[sje(rename = "s")]
+            symbol: String,
+            #[sje(rename = "c")]
+            close_price: String,
+            #[sje(rename = "h")]
+            high_price: String,
+            #[sje(rename = "l")]
+            low_price: String,
         }
 
-        let ticker_msg = Ticker24hrDecoder::decode(br#"{"e":"24hrTicker","E":1705085314000,"s":"BNBUSDT","c":"350.50","h":"355.00","l":"345.00"}"#).unwrap();
+        let ticker_msg = Ticker24hrDecoder::decode(
+            br#"{"e":"24hrTicker","E":1705085314000,"s":"BNBUSDT","c":"350.50","h":"355.00","l":"345.00"}"#,
+        )
+        .unwrap();
         assert_eq!("24hrTicker", ticker_msg.event_type());
         assert_eq!("BNBUSDT", ticker_msg.symbol());
         assert_eq!("350.50", ticker_msg.close_price());
@@ -147,4 +160,3 @@ mod tests {
         assert_eq!("345.00", ticker_msg.low_price());
     }
 }
-

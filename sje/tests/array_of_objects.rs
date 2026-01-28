@@ -86,4 +86,3 @@ mod tests {
         assert!(positions.next().is_none());
     }
 }
-

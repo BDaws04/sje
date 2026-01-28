@@ -49,11 +49,7 @@ mod tests {
 
     #[test]
     fn should_handle_multiple_trades() {
-        let trades_json = [
-            r#"{"p":"100"}"#,
-            r#"{"p":"200"}"#,
-            r#"{"p":"300"}"#,
-        ];
+        let trades_json = [r#"{"p":"100"}"#, r#"{"p":"200"}"#, r#"{"p":"300"}"#];
 
         for (i, json) in trades_json.iter().enumerate() {
             let trade = TradeDecoder::decode(json.as_bytes()).unwrap();

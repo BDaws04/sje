@@ -115,7 +115,6 @@ mod tests {
         assert_eq!(None, asks.next());
     }
 
-
     #[test]
     fn should_handle_empty_bids_or_asks() {
         // Empty bids
@@ -154,7 +153,4 @@ mod tests {
         assert!(update.bids.is_empty());
         assert!(update.asks.is_empty());
     }
-
-
-
 }
