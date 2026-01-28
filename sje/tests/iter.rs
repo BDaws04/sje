@@ -114,4 +114,47 @@ mod tests {
         assert_eq!(Some((Price(2.6468), Quantity(22540.8))), asks.next());
         assert_eq!(None, asks.next());
     }
+
+
+    #[test]
+    fn should_handle_empty_bids_or_asks() {
+        // Empty bids
+        let json = br#"{"e":"depthUpdate","b":[],"a":[["2.5","100"]]}"#;
+        let update = L2UpdateDecoder::decode(json).unwrap();
+        assert_eq!(0, update.bids_count());
+        assert_eq!(1, update.asks_count());
+
+        let mut bids = update.bids().into_iter();
+        assert_eq!(None, bids.next());
+
+        let mut asks = update.asks().into_iter();
+        assert_eq!(Some((Price(2.5), Quantity(100.0))), asks.next());
+        assert_eq!(None, asks.next());
+
+        // Empty asks
+        let json = br#"{"e":"depthUpdate","b":[["1.5","50"]],"a":[]}"#;
+        let update = L2UpdateDecoder::decode(json).unwrap();
+        assert_eq!(1, update.bids_count());
+        assert_eq!(0, update.asks_count());
+
+        let mut bids = update.bids().into_iter();
+        assert_eq!(Some((Price(1.5), Quantity(50.0))), bids.next());
+        assert_eq!(None, bids.next());
+
+        let mut asks = update.asks().into_iter();
+        assert_eq!(None, asks.next());
+    }
+
+    #[test]
+    fn should_convert_to_owned_with_empty_arrays() {
+        let json = br#"{"e":"depthUpdate","b":[],"a":[]}"#;
+        let update: L2Update = L2UpdateDecoder::decode(json).unwrap().into();
+
+        assert_eq!("depthUpdate", update.event_type);
+        assert!(update.bids.is_empty());
+        assert!(update.asks.is_empty());
+    }
+
+
+
 }
